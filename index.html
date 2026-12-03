@@ -2492,6 +2492,100 @@
       if (a.scale === 'n10') return Math.max(0, Math.min(4, raw / 2.5));
       return Math.max(0, Math.min(4, raw));
     }
+
+    // ================== BANC DE RÚBRIQUES: plantilles inicials ==================
+    // Cada criteri té 5 descriptors: [NA, EPA, AS, AN, AE]
+    const RUBRIC_TEMPLATES = [
+      { id: 'tpl_redaccio', name: 'Redacció', subject: 'cat', criteria: [
+        { name: 'Adequació', levels: ['No s\'adequa al tema ni al destinatari.', 'S\'adequa al tema només en part; registre inadequat.', 'S\'adequa al tema i al destinatari amb alguna incoherència de registre.', 'Text adequat al tema, al destinatari i al registre.', 'Text plenament adequat, amb un registre precís i una veu pròpia.'] },
+        { name: 'Coherència', levels: ['Idees desordenades i sense relació.', 'Idees poc relacionades; falta estructura.', 'Estructura bàsica (inici, nus, final) amb algun salt.', 'Idees ben organitzades en paràgrafs.', 'Estructura sòlida i progressió d\'idees molt clara.'] },
+        { name: 'Cohesió', levels: ['Sense connectors; frases tallades.', 'Connectors escassos i repetitius.', 'Connectors bàsics usats correctament.', 'Connectors variats i ben usats.', 'Cohesió excel·lent amb connectors i recursos variats.'] },
+        { name: 'Correcció', levels: ['Errors greus que dificulten la lectura.', 'Molts errors ortogràfics i gramaticals.', 'Alguns errors que no impedeixen entendre el text.', 'Pocs errors, lèxic adequat.', 'Pràcticament sense errors i lèxic ric.'] }
+      ] },
+      { id: 'tpl_oral', name: 'Exposició oral', subject: '', criteria: [
+        { name: 'Contingut', levels: ['Contingut insuficient o erroni.', 'Contingut pobre i amb imprecisions.', 'Contingut correcte però poc aprofundit.', 'Contingut complet i ben explicat.', 'Contingut complet, rigorós i amb aportacions pròpies.'] },
+        { name: 'Organització', levels: ['Sense estructura.', 'Estructura confusa.', 'Introducció, cos i conclusió bàsics.', 'Estructura clara i ben enllaçada.', 'Estructura excel·lent que facilita el seguiment.'] },
+        { name: 'Expressió', levels: ['Llegeix o no s\'entén.', 'Poca fluïdesa i volum insuficient.', 'Fluïdesa acceptable, depèn del suport.', 'Parla amb fluïdesa, bona dicció i contacte visual.', 'Molt expressiu/va, natural i convincent.'] },
+        { name: 'Suport visual', levels: ['Sense suport o inadequat.', 'Suport amb massa text o errors.', 'Suport correcte però poc treballat.', 'Suport clar i ben dissenyat.', 'Suport excel·lent que enriqueix l\'exposició.'] }
+      ] },
+      { id: 'tpl_problemes', name: 'Resolució de problemes', subject: 'mat', criteria: [
+        { name: 'Comprensió', levels: ['No identifica les dades ni la pregunta.', 'Identifica algunes dades però no la pregunta.', 'Identifica dades i pregunta amb ajuda.', 'Comprèn el problema i organitza les dades.', 'Comprèn el problema i en reformula la pregunta.'] },
+        { name: 'Estratègia', levels: ['No planteja cap estratègia.', 'Estratègia inadequada.', 'Estratègia adequada però incompleta.', 'Estratègia adequada i completa.', 'Estratègia eficient o alternativa i ben triada.'] },
+        { name: 'Càlcul', levels: ['Errors de càlcul greus.', 'Errors freqüents.', 'Algun error que no altera el procés.', 'Càlculs correctes.', 'Càlculs correctes, ordenats i verificats.'] },
+        { name: 'Comunicació', levels: ['No explica ni dona resultat.', 'Resultat sense unitats ni explicació.', 'Resultat amb una explicació breu.', 'Explica el procés i dona el resultat amb unitats.', 'Argumenta el procés i valora si la solució és raonable.'] }
+      ] },
+      { id: 'tpl_writing', name: 'Writing', subject: 'ang', criteria: [
+        { name: 'Task achievement', levels: ['Does not answer the task.', 'Answers part of the task.', 'Answers the task with some gaps.', 'Answers the task fully.', 'Answers the task fully and creatively.'] },
+        { name: 'Organisation', levels: ['No paragraphs or order.', 'Little organisation.', 'Basic organisation with some linkers.', 'Well organised with varied linkers.', 'Very well organised and easy to follow.'] },
+        { name: 'Vocabulary', levels: ['Very limited vocabulary.', 'Basic vocabulary with errors.', 'Adequate vocabulary for the task.', 'Good range of vocabulary.', 'Wide and precise vocabulary.'] },
+        { name: 'Grammar', levels: ['Errors prevent understanding.', 'Frequent errors.', 'Some errors, meaning is clear.', 'Few errors and some complex structures.', 'Accurate, with a variety of structures.'] }
+      ] },
+      { id: 'tpl_lab', name: 'Informe de laboratori', subject: 'bio', criteria: [
+        { name: 'Hipòtesi', levels: ['No formula cap hipòtesi.', 'Hipòtesi confusa.', 'Hipòtesi senzilla relacionada amb la pregunta.', 'Hipòtesi clara i comprovable.', 'Hipòtesi precisa i justificada amb coneixements previs.'] },
+        { name: 'Procediment', levels: ['No descriu el procediment.', 'Descripció incompleta.', 'Descriu els passos principals.', 'Procediment complet i ordenat, amb el material.', 'Procediment replicable, amb control de variables.'] },
+        { name: 'Resultats', levels: ['Sense resultats.', 'Resultats incomplets i desordenats.', 'Resultats en taules o dibuixos bàsics.', 'Resultats clars amb taules i gràfics adequats.', 'Resultats excel·lents i ben representats.'] },
+        { name: 'Conclusions', levels: ['Sense conclusions.', 'Conclusions que no deriven dels resultats.', 'Conclusions senzilles relacionades amb la hipòtesi.', 'Conclusions argumentades a partir dels resultats.', 'Conclusions crítiques amb propostes de millora.'] }
+      ] },
+      { id: 'tpl_comentari', name: 'Comentari de text / font', subject: 'gih', criteria: [
+        { name: 'Classificació i context', levels: ['No classifica ni situa la font.', 'Classificació incompleta.', 'Classifica i situa la font bàsicament.', 'Classifica i contextualitza correctament.', 'Contextualització precisa i ben relacionada.'] },
+        { name: 'Idees principals', levels: ['No identifica les idees.', 'Identifica alguna idea secundària.', 'Identifica les idees principals.', 'Explica les idees principals amb les seves paraules.', 'Explica i relaciona totes les idees amb claredat.'] },
+        { name: 'Anàlisi', levels: ['Només copia el text.', 'Anàlisi superficial.', 'Relaciona el text amb el tema estudiat.', 'Anàlisi correcta amb vocabulari específic.', 'Anàlisi profunda amb causes i conseqüències.'] },
+        { name: 'Valoració crítica', levels: ['Sense valoració.', 'Opinió sense arguments.', 'Opinió amb algun argument.', 'Valoració crítica argumentada.', 'Valoració crítica, argumentada i connectada amb el present.'] }
+      ] },
+      { id: 'tpl_coreo', name: 'Coreografia / composició motriu', subject: 'ef', criteria: [
+        { name: 'Creativitat', levels: ['Copia moviments sense aportar res.', 'Poques idees pròpies.', 'Algunes idees pròpies.', 'Composició original i variada.', 'Molt original, amb recursos expressius sorprenents.'] },
+        { name: 'Ritme i sincronia', levels: ['No segueix el ritme.', 'Perd el ritme sovint.', 'Segueix el ritme amb alguna errada.', 'Ritme i sincronia correctes.', 'Sincronia perfecta amb el grup i la música.'] },
+        { name: 'Ús de l\'espai', levels: ['Sense desplaçaments ni formacions.', 'Formacions poc definides.', 'Algunes formacions i desplaçaments.', 'Bon ús de l\'espai i de les formacions.', 'Ús de l\'espai excel·lent i variat.'] },
+        { name: 'Actitud i cooperació', levels: ['No col·labora amb el grup.', 'Col·labora poc.', 'Col·labora quan se li demana.', 'Col·labora activament.', 'Lidera i ajuda el grup a millorar.'] }
+      ] },
+      { id: 'tpl_producte', name: 'Producte final / projecte', subject: '', criteria: [
+        { name: 'Contingut', levels: ['Contingut insuficient.', 'Contingut incomplet o amb errors.', 'Contingut correcte i bàsic.', 'Contingut complet i ben treballat.', 'Contingut complet, rigorós i original.'] },
+        { name: 'Elaboració', levels: ['Producte inacabat.', 'Poca cura en l\'elaboració.', 'Elaboració correcta.', 'Elaboració acurada i ben presentada.', 'Elaboració excel·lent i molt cuidada.'] },
+        { name: 'Comunicació', levels: ['No sap explicar el producte.', 'Explicació confusa.', 'Explica el producte de manera bàsica.', 'Explica el producte amb claredat.', 'Explicació clara, convincent i adaptada al públic.'] },
+        { name: 'Treball en equip', levels: ['No participa.', 'Participa poc.', 'Participa quan se li demana.', 'Participa activament i compleix el seu rol.', 'Lidera, ajuda i fa créixer l\'equip.'] }
+      ] }
+    ];
+
+    // ---- Rúbriques analítiques de les activitats ----
+    // a.rubric = { criteria: [{ id, name, w, key, levels: { NA, EPA, AS, AN, AE } }] }
+    // group.actRubric[sdaId][actId][stId] = { critId: 'AN', ... }
+    const RUB_LEVELS = ['NA', 'EPA', 'AS', 'AN', 'AE'];
+    function rubricCrits(a) { return (a && a.rubric && a.rubric.criteria) || []; }
+    function rubricInternal(a, sel) {
+      let s = 0, w = 0;
+      rubricCrits(a).forEach(c => { const code = sel && sel[c.id]; if (!code) return; const ww = Number(c.w) || 1; s += levelValue(code) * ww; w += ww; });
+      return w ? s / w : undefined;
+    }
+    function internalToActRaw(a, v) {
+      if (v === undefined || v === null || isNaN(v)) return undefined;
+      const r = a.scale === 'pts' ? v / 4 * (a.max || 10) : a.scale === 'n10' ? v * 2.5 : v;
+      return Math.round(r * 100) / 100;
+    }
+    function activityKeys(a) {
+      const set = new Set((a.links || []).map(l => l.key));
+      rubricCrits(a).forEach(c => { if (c.key) set.add(c.key); });
+      return set;
+    }
+    // Nota (0-4) d'un objectiu a partir de les activitats: els criteris de rúbrica vinculats a l'objectiu tenen prioritat
+    function oaValueFromActivities(sda, AG, AR, key, stId) {
+      let sum = 0, ws = 0;
+      (sda.activities || []).forEach(a => {
+        const link = (a.links || []).find(l => l.key === key);
+        const crits = rubricCrits(a).filter(c => c.key === key);
+        let v;
+        if (crits.length) {
+          const sel = ((AR || {})[a.id] || {})[stId] || {};
+          let s = 0, w = 0;
+          crits.forEach(c => { if (sel[c.id]) { const ww = Number(c.w) || 1; s += levelValue(sel[c.id]) * ww; w += ww; } });
+          v = w ? s / w : undefined;
+        } else if (link) v = actNorm(a, ((AG || {})[a.id] || {})[stId]);
+        else return;
+        if (v === undefined) return;
+        const w = Number(link && link.w) || 1;
+        sum += v * w; ws += w;
+      });
+      return ws ? Math.round(sum / ws * 100) / 100 : undefined;
+    }
     window.SUBJECTS = SUBJECTS;
 
     const DEFAULT_THRESHOLDS = { epa: 1.0, as: 2.0, an: 3.0, ae: 4.0 };
@@ -2850,7 +2944,7 @@
         // SdA
         const sdas = [];
         const grades = {};
-        const actGrades = {};
+        const actGrades = {}, actRubric = {};
         T[C.tpl].forEach((tp, ti) => {
           const sdaId = `sda_${C.key}_${ti}`;
           const [from, to] = W[tp.w];
@@ -2893,6 +2987,13 @@
           const steps = tp.act.filter(x => x[0] !== 'inici');
           const activities = steps.map((x, i) => ({ id: `act_${sdaId}_${i}`, title: x[1], type: TYPE_BY[subjA][i % 2], date: dateAt((i + 1) / (steps.length + 1)), scale: aScale, max: aMax, links: [{ key: oaKeys[i % oaKeys.length], w: 1 }] }));
           activities.push({ id: `act_${sdaId}_p`, title: tp.producteTitol, type: 'Producte final', date: dateAt(0.97), scale: aScale, max: aMax, links: oaKeys.map(k => ({ key: k, w: 2 })) });
+          // Rúbriques: segons el tipus d'activitat; el producte final reparteix els criteris entre els objectius
+          const TPL_BY_TYPE = { 'Redacció': 'tpl_redaccio', 'Writing': 'tpl_writing', 'Informe de laboratori': 'tpl_lab', 'Problemes': 'tpl_problemes', 'Comentari de text': 'tpl_comentari' };
+          const mkRub = (tid, keyed) => { const t = RUBRIC_TEMPLATES.find(x => x.id === tid); return { criteria: t.criteria.map((c, ci) => ({ id: `c${ci}`, name: c.name, w: 1, key: keyed ? oaKeys[ci % oaKeys.length] : '', levels: Object.fromEntries(['NA', 'EPA', 'AS', 'AN', 'AE'].map((L, li) => [L, c.levels[li]])) })) }; };
+          activities.forEach(a => {
+            if (TPL_BY_TYPE[a.type]) a.rubric = mkRub(TPL_BY_TYPE[a.type], false);
+            else if (a.type === 'Producte final') a.rubric = mkRub(/coreograf/i.test(a.title) ? 'tpl_coreo' : 'tpl_producte', true);
+          });
           sdas[sdas.length - 1].activities = activities;
           // Notes: 1r i 2n trimestre avaluats; el 3r només planificat
           if (trimOf(from) > 2) return;
@@ -2911,21 +3012,30 @@
             grades[sdaId][st.id] = g;
           });
           // Notes de cada activitat i nota calculada de cada objectiu
-          actGrades[sdaId] = {};
+          actGrades[sdaId] = {}; actRubric[sdaId] = {};
+          const toLvl = v => v < 0.75 ? 'NA' : v < 1.5 ? 'EPA' : v < 2.5 ? 'AS' : v < 3.5 ? 'AN' : 'AE';
           activities.forEach((a, ai) => {
             const ag = actGrades[sdaId][a.id] = {};
+            const ar = a.rubric ? (actRubric[sdaId][a.id] = {}) : null;
             students.forEach(st => {
               if (rnd() < 0.01) return;   // algun lliurament pendent
-              let v = Math.min(4, Math.max(0.4, ab[st.id] + (rnd() - 0.5) * 1.2 + ai * 0.06));
+              const base = ab[st.id] + ai * 0.06;
+              if (ar) {
+                const sel = ar[st.id] = {};
+                a.rubric.criteria.forEach(c => { sel[c.id] = toLvl(Math.min(4, Math.max(0.3, base + (rnd() - 0.5) * 1.5))); });
+                ag[st.id] = internalToActRaw(a, rubricInternal(a, sel));
+                return;
+              }
+              let v = Math.min(4, Math.max(0.4, base + (rnd() - 0.5) * 1.2));
               ag[st.id] = a.scale === 'pts' ? Math.round(v / 4 * a.max * 2) / 2 : a.scale === 'n10' ? Math.round(v * 2.5 * 2) / 2 : Math.round(v * 2) / 2;
             });
           });
+          const sdaObj = sdas[sdas.length - 1];
           students.forEach(st => {
             const g = grades[sdaId][st.id] = {};
             oaKeys.forEach(k => {
-              let sum = 0, ws = 0;
-              activities.forEach(a => { const l = a.links.find(x => x.key === k); const raw = actGrades[sdaId][a.id][st.id]; if (!l || raw === undefined) return; sum += actNorm(a, raw) * l.w; ws += l.w; });
-              if (ws) g[k] = Math.round(sum / ws * 100) / 100;
+              const v = oaValueFromActivities(sdaObj, actGrades[sdaId], actRubric[sdaId], k, st.id);
+              if (v !== undefined) g[k] = v;
             });
           });
         });
@@ -2972,7 +3082,7 @@
         if (!firstKey) firstKey = gId;
         groups[gId] = {
           name: C.name, color: C.color, subject: C.subject, scale: C.scale || 'lvl',
-          students, sdas, grades, actGrades, sessions, plans, injuries, observations, timetable,
+          students, sdas, grades, actGrades, actRubric, sessions, plans, injuries, observations, timetable,
           finalMethod: 'trim', finalTrimWeights: { t1: 33.33, t2: 33.33, t3: 33.34 },
           finalCeWeights: defaultCeWeightsFor(C.subject, C.scale === 'n10'),
           attendancePenalty: { 1: {}, 2: {}, 3: {} }
@@ -2985,7 +3095,7 @@
         ntDemo3: { text: 'Sortida de camp de 3r ESO B al riu (cal autorització signada)', date: iso(addDays(today, 6)), until: '', level: 'normal', createdAt: Date.now() }
       };
       return {
-        demo: true, demoVersion: 4, onboarded: true,
+        demo: true, demoVersion: 5, onboarded: true,
         activeGroupId: firstKey,
         criteriaCatalog: JSON.parse(JSON.stringify(DEFAULT_CURRICULAR_CRITERIA_CATALOG)),
         settings: { centre: 'Institut de Demostració', termEnds: { 1: '12-22', 2: '03-27' } },
@@ -3000,7 +3110,7 @@
     (function () {
       const d = window.appData || {};
       const age = d.builtOn ? (Date.now() - d.builtOn) / 864e5 : 99;
-      if (!d.demo || d.demoVersion !== 4 || age > 3) {
+      if (!d.demo || d.demoVersion !== 5 || age > 3) {
         window.appData = JSON.parse(JSON.stringify(ORIGINAL_DEMO_DATA));
         window.appData.builtOn = Date.now();
         try { saveToStorage(); } catch (e) {}
@@ -13655,25 +13765,34 @@
       }
       function linkedKeys(sda) {
         const set = new Set();
-        (sda.activities || []).forEach(a => (a.links || []).forEach(l => set.add(l.key)));
+        (sda.activities || []).forEach(a => activityKeys(a).forEach(k => set.add(k)));
         return set;
+      }
+      function actRubricOf(group, sdaId, actId) {
+        return (group.actRubric && group.actRubric[sdaId] && group.actRubric[sdaId][actId]) || {};
       }
       window.isDerivedKey = (sda, key) => !!sda && linkedKeys(sda).has(key);
       function recomputeKey(group, sda, key) {
-        const acts = (sda.activities || []).filter(a => (a.links || []).some(l => l.key === key));
+        const has = (sda.activities || []).some(a => activityKeys(a).has(key));
         if (!group.grades) group.grades = {};
         if (!group.grades[sda.id]) group.grades[sda.id] = {};
         (group.students || []).forEach(st => {
-          let sum = 0, wsum = 0;
-          acts.forEach(a => {
-            const v = actNorm(a, actGradesOf(group, sda.id, a.id)[st.id]);
-            if (v === undefined) return;
-            const w = Number((a.links.find(l => l.key === key) || {}).w) || 1;
-            sum += v * w; wsum += w;
-          });
+          const v = oaValueFromActivities(sda, (group.actGrades || {})[sda.id], (group.actRubric || {})[sda.id], key, st.id);
           if (!group.grades[sda.id][st.id]) group.grades[sda.id][st.id] = {};
-          if (wsum) group.grades[sda.id][st.id][key] = Math.round(sum / wsum * 100) / 100;
-          else if (acts.length) delete group.grades[sda.id][st.id][key];
+          if (v !== undefined) group.grades[sda.id][st.id][key] = v;
+          else if (has) delete group.grades[sda.id][st.id][key];
+        });
+      }
+      // Nota global de les activitats amb rúbrica, a partir dels nivells de cada criteri
+      function recomputeRubricTotals(group, sda, a) {
+        if (!rubricCrits(a).length) return;
+        const R = actRubricOf(group, sda.id, a.id);
+        if (!group.actGrades) group.actGrades = {};
+        if (!group.actGrades[sda.id]) group.actGrades[sda.id] = {};
+        const G = group.actGrades[sda.id][a.id] = group.actGrades[sda.id][a.id] || {};
+        (group.students || []).forEach(st => {
+          const raw = internalToActRaw(a, rubricInternal(a, R[st.id]));
+          if (raw === undefined) delete G[st.id]; else G[st.id] = raw;
         });
       }
       function recomputeSda(group, sda, keys) {
@@ -13752,7 +13871,7 @@
             <th class="sticky left-0 z-20 bg-zinc-900 text-white py-2 px-3 text-left w-56 min-w-[200px]">Alumne/a</th>
             ${acts.map(a => `<th class="bg-zinc-50 border-l border-zinc-200 px-2 py-2 align-top min-w-[118px] max-w-[150px]">
               <button onclick="openActModal('${a.id}')" class="text-left w-full group">
-                <div class="flex items-center gap-1 text-[10px] font-semibold text-zinc-500"><i class="fa-solid ${TYPE_ICON(a.type)}"></i><span class="truncate">${escapeHtml(a.type || '')}</span></div>
+                <div class="flex items-center gap-1 text-[10px] font-semibold text-zinc-500"><i class="fa-solid ${TYPE_ICON(a.type)}"></i><span class="truncate">${escapeHtml(a.type || '')}</span>${rubricCrits(a).length ? `<span class="ml-auto inline-flex items-center gap-0.5 text-violet-600" title="Amb rúbrica de ${rubricCrits(a).length} criteris"><i class="fa-solid fa-table-cells"></i>${rubricCrits(a).length}</span>` : ''}</div>
                 <div class="font-bold text-zinc-900 text-xs leading-tight line-clamp-2 group-hover:underline">${escapeHtml(a.title)}</div>
                 <div class="text-[10px] text-zinc-400 font-mono mt-0.5">${a.date ? isoToDate(a.date).toLocaleDateString('ca-ES', { day: 'numeric', month: 'short' }) : ''} · ${SCALE_LABEL(a)}</div>
                 <div class="flex flex-wrap gap-0.5 mt-1">${(a.links || []).map(l => `<span class="inline-block text-[9px] font-extrabold px-1 rounded text-zinc-900" style="background:${CE_POSTER_COLORS[l.key.split('_')[0]] || '#e4e4e7'}">${keyShort(l.key)}</span>`).join('')}</div>
@@ -13765,6 +13884,13 @@
             ${acts.map((a, c) => {
               const raw = actGradesOf(group, sda.id, a.id)[st.id];
               const n = actNorm(a, raw);
+              if (rubricCrits(a).length) {
+                const sel = actRubricOf(group, sda.id, a.id)[st.id] || {};
+                const done = rubricCrits(a).filter(c => sel[c.id]).length;
+                return `<td class="p-0.5 border-l border-zinc-100 text-center"><button data-ar="${r}" data-ac="${c}" onclick="openRubricGrade('${sda.id}', '${a.id}', ${st.id})"
+                  class="w-full h-8 rounded-lg font-mono text-xs inline-flex items-center justify-center gap-1 hover:ring-2 hover:ring-violet-300 ${n === undefined ? 'bg-transparent text-zinc-300' : getScoreColorClass(n)}">
+                  ${raw === undefined ? '<i class="fa-solid fa-table-cells text-[10px]"></i>' : raw}${done && done < rubricCrits(a).length ? `<span class="text-[9px] text-amber-600">${done}/${rubricCrits(a).length}</span>` : ''}</button></td>`;
+              }
               return `<td class="p-0.5 border-l border-zinc-100 text-center"><input type="text" inputmode="decimal" value="${raw === undefined ? '' : raw}" data-ar="${r}" data-ac="${c}"
                 onfocus="this.select()" onkeydown="actKey(event, ${r}, ${c})" onblur="saveActCell('${sda.id}', '${a.id}', ${st.id}, this)"
                 class="w-full h-8 text-center rounded-lg font-mono text-xs outline-none focus:ring-2 focus:ring-zinc-900 focus:bg-white ${n === undefined ? 'bg-transparent' : getScoreColorClass(n)}"></td>`;
@@ -13776,6 +13902,13 @@
           <p class="text-[11px] text-zinc-400 mt-2"><i class="fa-regular fa-keyboard mr-1"></i>Escriu la nota en l'escala de cada activitat (NA–AE admet lletres: na, epa, as, an, ae). Intro baixa a l'alumne següent.</p>`;
       }
 
+      document.addEventListener('keydown', e => {
+        if (!rg || !document.getElementById('rubGradeModal')) return;
+        if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+        if (e.key === 'ArrowRight') { e.preventDefault(); rubGradeNav(1); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); rubGradeNav(-1); }
+        else if (e.key === 'Escape') closeRubricGrade();
+      });
       window.actKey = function (e, r, c) {
         const go = (rr, cc) => { const n = document.querySelector(`#actPanel input[data-ar="${rr}"][data-ac="${cc}"]`); if (n) { e.preventDefault(); n.focus(); } };
         if (e.key === 'Enter' || e.key === 'ArrowDown') go(r + 1, c);
@@ -13865,6 +13998,13 @@
                   </label>`; }).join('')}</div>
                 <p class="text-[11px] text-zinc-400 mt-1">Si un objectiu té diverses activitats, la seva nota és la mitjana ponderada (×1, ×2, ×3).</p>
               </div>
+              <div class="border-t border-zinc-100 pt-3">
+                <div class="flex items-center justify-between mb-1.5">
+                  <div class="text-xs font-semibold text-zinc-700"><i class="fa-solid fa-table-cells text-violet-500 mr-1"></i>Rúbrica <span class="font-normal text-zinc-400">(opcional)</span></div>
+                  <button type="button" onclick="openRubricBankManager()" class="text-[11px] font-semibold text-zinc-400 hover:text-zinc-800">Gestionar el banc</button>
+                </div>
+                <div id="actRubricSec"></div>
+              </div>
             </div>
             <div class="flex items-center justify-between gap-2 px-5 py-4 border-t border-zinc-100 bg-zinc-50">
               ${a ? `<button onclick="deleteActivity()" class="text-xs font-semibold text-rose-600 hover:bg-rose-50 px-2.5 py-1.5 rounded-lg"><i class="fa-regular fa-trash-can mr-1"></i>Eliminar</button>` : '<span></span>'}
@@ -13873,8 +14013,229 @@
             </div>
           </div>`;
         document.body.appendChild(d);
+        rubDraft = a && a.rubric ? JSON.parse(JSON.stringify(a.rubric)) : null;
+        rubKeys = keys;
+        renderRubDraft();
         setTimeout(() => document.getElementById('actTitle').focus(), 50);
       };
+
+      // ---- Editor de la rúbrica (dins el modal de l'activitat) ----
+      let rubDraft = null, rubKeys = [], rubOpen = {};
+      const rid = () => 'c' + Math.random().toString(36).slice(2, 8);
+      function bankList() {
+        const subj = subjectOf(getCurrentGroup());
+        const mine = (window.appData.rubricBank || []).map(r => ({ ...r, mine: true }));
+        const tpl = RUBRIC_TEMPLATES.filter(t => !t.subject || t.subject === subj).concat(RUBRIC_TEMPLATES.filter(t => t.subject && t.subject !== subj));
+        return { mine, tpl };
+      }
+      function fromTemplate(t) {
+        return { criteria: t.criteria.map(c => ({ id: rid(), name: c.name, w: c.w || 1, key: '', levels: Array.isArray(c.levels) ? Object.fromEntries(RUB_LEVELS.map((L, i) => [L, c.levels[i] || ''])) : { ...c.levels } })) };
+      }
+      function readRubDraft() {
+        if (!rubDraft || !document.getElementById('actRubricSec')) return;
+        rubDraft.criteria.forEach(c => {
+          const n = document.querySelector(`[data-rc-name="${c.id}"]`); if (n) c.name = n.value;
+          const w = document.querySelector(`[data-rc-w="${c.id}"]`); if (w) c.w = Number(w.value) || 1;
+          const k = document.querySelector(`[data-rc-key="${c.id}"]`); if (k) c.key = k.value;
+          RUB_LEVELS.forEach(L => { const t = document.querySelector(`[data-rc-lv="${c.id}_${L}"]`); if (t) c.levels[L] = t.value; });
+        });
+      }
+      function renderRubDraft() {
+        const box = document.getElementById('actRubricSec'); if (!box) return;
+        const { mine, tpl } = bankList();
+        const picker = `<select onchange="rubLoadFromBank(this.value); this.value=''" class="border border-zinc-200 rounded-xl text-xs p-2 bg-white font-semibold">
+            <option value="">${rubDraft ? 'Substituir per una del banc…' : 'Carregar del banc…'}</option>
+            ${mine.length ? `<optgroup label="Les meves rúbriques">${mine.map(r => `<option value="m:${r.id}">${escapeHtml(r.name)}</option>`).join('')}</optgroup>` : ''}
+            <optgroup label="Plantilles">${tpl.map(r => `<option value="t:${r.id}">${escapeHtml(r.name)}${r.subject ? ' · ' + SUBJECTS[r.subject].short : ''}</option>`).join('')}</optgroup>
+          </select>`;
+        if (!rubDraft) {
+          box.innerHTML = `<p class="text-[11px] text-zinc-400 mb-2">Amb una rúbrica corregeixes marcant un nivell per criteri i la nota surt sola. Cada criteri pot anar a un objectiu diferent.</p>
+            <div class="flex flex-wrap gap-2">${picker}<button type="button" onclick="rubNew()" class="btn-sec !text-xs"><i class="fa-solid fa-plus"></i>Rúbrica en blanc</button></div>`;
+          return;
+        }
+        const keyOpts = sel => `<option value="">Tota l'activitat</option>` + rubKeys.map(k => `<option value="${k.key}" ${sel === k.key ? 'selected' : ''}>${k.short} · ${escapeHtml(k.label).slice(0, 34)}</option>`).join('');
+        box.innerHTML = `<div class="space-y-2">${rubDraft.criteria.map((c, i) => `
+            <div class="border border-violet-200 bg-violet-50/40 rounded-2xl p-2.5">
+              <div class="flex items-center gap-1.5">
+                <input data-rc-name="${c.id}" value="${escAttr(c.name)}" placeholder="Criteri" class="flex-1 min-w-0 border border-zinc-200 rounded-lg px-2 py-1.5 text-xs font-bold bg-white">
+                <select data-rc-w="${c.id}" class="border border-zinc-200 rounded-lg text-xs p-1.5 bg-white" title="Pes del criteri">${[1, 2, 3].map(w => `<option value="${w}" ${Number(c.w) === w ? 'selected' : ''}>×${w}</option>`).join('')}</select>
+                <button type="button" onclick="rubToggle('${c.id}')" class="w-8 h-8 rounded-lg text-zinc-500 hover:bg-white" title="Descriptors"><i class="fa-solid fa-chevron-${rubOpen[c.id] ? 'up' : 'down'} text-[10px]"></i></button>
+                <button type="button" onclick="rubDel('${c.id}')" class="w-8 h-8 rounded-lg text-zinc-300 hover:text-rose-600 hover:bg-white" title="Treure el criteri"><i class="fa-solid fa-xmark"></i></button>
+              </div>
+              <select data-rc-key="${c.id}" class="mt-1.5 w-full border border-zinc-200 rounded-lg text-[11px] p-1.5 bg-white text-zinc-600" title="A quin objectiu va aquest criteri">${keyOpts(c.key)}</select>
+              <div class="${rubOpen[c.id] ? '' : 'hidden'} grid grid-cols-1 gap-1.5 mt-2">${RUB_LEVELS.map(L => `
+                <label class="flex items-start gap-2"><span class="w-9 shrink-0 text-[10px] font-black pt-1.5 ${LEVEL_SOFT[L] || ''} text-center rounded-md">${L}</span>
+                <textarea data-rc-lv="${c.id}_${L}" rows="2" class="flex-1 border border-zinc-200 rounded-lg p-1.5 text-[11px] bg-white">${escapeHtml(c.levels[L] || '')}</textarea></label>`).join('')}</div>
+            </div>`).join('')}</div>
+          <div class="flex flex-wrap items-center gap-2 mt-2">
+            <button type="button" onclick="rubAdd()" class="btn-sec !text-xs"><i class="fa-solid fa-plus"></i>Criteri</button>
+            ${picker}
+            <button type="button" onclick="rubSaveToBank()" class="btn-sec !text-xs"><i class="fa-regular fa-bookmark"></i>Desar al banc</button>
+            <button type="button" onclick="rubRemove()" class="text-[11px] font-semibold text-rose-600 hover:bg-rose-50 px-2 py-1.5 rounded-lg ml-auto">Treure la rúbrica</button>
+          </div>
+          <p class="text-[11px] text-zinc-400 mt-1.5">"Tota l'activitat": el criteri compta per a la nota global de l'activitat. Si el vincules a un objectiu, només compta per a aquell objectiu.</p>`;
+      }
+      window.rubNew = function () { rubDraft = { criteria: [{ id: rid(), name: '', w: 1, key: '', levels: {} }] }; rubOpen = { [rubDraft.criteria[0].id]: true }; renderRubDraft(); };
+      window.rubAdd = function () { readRubDraft(); const c = { id: rid(), name: '', w: 1, key: '', levels: {} }; rubDraft.criteria.push(c); rubOpen[c.id] = true; renderRubDraft(); };
+      window.rubDel = function (id) { readRubDraft(); rubDraft.criteria = rubDraft.criteria.filter(c => c.id !== id); if (!rubDraft.criteria.length) rubDraft = null; renderRubDraft(); };
+      window.rubToggle = function (id) { readRubDraft(); rubOpen[id] = !rubOpen[id]; renderRubDraft(); };
+      window.rubRemove = function () { if (!confirm('Vols treure la rúbrica d\'aquesta activitat? Les notes ja posades es conserven com a nota directa.')) return; rubDraft = null; renderRubDraft(); };
+      window.rubLoadFromBank = function (v) {
+        if (!v) return;
+        readRubDraft();
+        const [kind, id] = v.split(':');
+        const src = kind === 'm' ? (window.appData.rubricBank || []).find(r => r.id === id) : RUBRIC_TEMPLATES.find(r => r.id === id);
+        if (!src) return;
+        if (rubDraft && !confirm(`Substituir la rúbrica actual per «${src.name}»?`)) return;
+        rubDraft = fromTemplate(src); rubOpen = {};
+        const t = document.getElementById('actTitle'); if (t && !t.value.trim()) t.value = src.name;
+        const ty = document.getElementById('actType');
+        if (ty) { const first = src.name.split(/[ /]/)[0].toLowerCase(); const opt = [...ty.options].find(o => o.value.toLowerCase().startsWith(first)); if (opt) ty.value = opt.value; }
+        renderRubDraft();
+      };
+      window.rubSaveToBank = function () {
+        readRubDraft();
+        if (!rubDraft || !rubDraft.criteria.length) return;
+        const name = prompt('Nom de la rúbrica al banc:', (document.getElementById('actTitle').value || 'Rúbrica').trim());
+        if (!name) return;
+        if (!window.appData.rubricBank) window.appData.rubricBank = [];
+        window.appData.rubricBank.push({ id: 'rb_' + Date.now().toString(36), name: name.trim(), subject: subjectOf(getCurrentGroup()), criteria: rubDraft.criteria.map(c => ({ name: c.name, w: c.w, levels: { ...c.levels } })) });
+        saveToStorage();
+        if (window.syncWholeAppToCloud) window.syncWholeAppToCloud();
+        renderRubDraft();
+        toastAct(`«${name.trim()}» desada al banc de rúbriques`);
+      };
+      window.openRubricBankManager = function () {
+        const old = document.getElementById('rubBankModal'); if (old) old.remove();
+        const d = document.createElement('div');
+        d.id = 'rubBankModal';
+        d.className = 'fixed inset-0 bg-zinc-950/40 z-[60] flex items-center justify-center p-4';
+        const paint = () => {
+          const { mine, tpl } = bankList();
+          d.innerHTML = `<div class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-zinc-100 flex items-center justify-between"><h3 class="font-bold text-sm"><i class="fa-regular fa-bookmark mr-1"></i>Banc de rúbriques</h3>
+              <button onclick="document.getElementById('rubBankModal').remove()" class="text-zinc-400 hover:text-zinc-900"><i class="fa-solid fa-xmark"></i></button></div>
+            <div class="p-5 space-y-4 max-h-[70vh] overflow-y-auto text-sm">
+              <div><div class="text-[11px] font-bold text-zinc-400 uppercase mb-1.5">Les meves</div>
+                ${mine.length ? mine.map(r => `<div class="flex items-center justify-between gap-2 py-1.5 border-b border-zinc-100"><span class="font-semibold text-zinc-800">${escapeHtml(r.name)} <span class="text-[11px] text-zinc-400 font-normal">${r.criteria.length} criteris</span></span>
+                  <button onclick="rubBankDelete('${r.id}')" class="text-xs text-rose-600 hover:bg-rose-50 px-2 py-1 rounded-lg">Eliminar</button></div>`).join('') : '<p class="text-xs text-zinc-400">Encara no n\'has desat cap. Fes-ho des d\'una activitat amb «Desar al banc».</p>'}</div>
+              <div><div class="text-[11px] font-bold text-zinc-400 uppercase mb-1.5">Plantilles incloses</div>
+                ${tpl.map(r => `<div class="py-1.5 border-b border-zinc-100 text-zinc-700">${escapeHtml(r.name)} <span class="text-[11px] text-zinc-400">${r.criteria.map(c => c.name).join(' · ')}</span></div>`).join('')}</div>
+            </div></div>`;
+        };
+        window.rubBankDelete = function (id) {
+          if (!confirm('Vols eliminar aquesta rúbrica del banc? Les activitats que ja la fan servir no canvien.')) return;
+          window.appData.rubricBank = (window.appData.rubricBank || []).filter(r => r.id !== id);
+          saveToStorage();
+          if (window.syncWholeAppToCloud) window.syncWholeAppToCloud();
+          paint(); renderRubDraft();
+        };
+        paint();
+        document.body.appendChild(d);
+      };
+      function toastAct(msg) {
+        const t = document.createElement('div');
+        t.className = 'fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-[70] bg-zinc-900 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-lg';
+        t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2200);
+      }
+
+      // ---- Correcció amb rúbrica, alumne a alumne ----
+      let rg = null;
+      window.openRubricGrade = function (sdaId, actId, stId) {
+        rg = { sdaId, actId, stId };
+        paintRubricGrade();
+      };
+      function rgStudents() {
+        let st = getCurrentGroup().students || [];
+        if (window.appState.searchFilter) st = st.filter(s => s.name.toLowerCase().includes(window.appState.searchFilter));
+        return st;
+      }
+      function paintRubricGrade() {
+        const group = getCurrentGroup();
+        const sda = (group.sdas || []).find(s => s.id === rg.sdaId);
+        const a = sda && (sda.activities || []).find(x => x.id === rg.actId);
+        if (!a) return;
+        const list = rgStudents();
+        const idx = list.findIndex(s => s.id === rg.stId);
+        const st = list[idx];
+        const sel = actRubricOf(group, sda.id, a.id)[st.id] || {};
+        const raw = actGradesOf(group, sda.id, a.id)[st.id];
+        const n = actNorm(a, raw);
+        const lv = n === undefined ? null : getLevel(n);
+        const keys = sdaKeys(sda);
+        let d = document.getElementById('rubGradeModal');
+        if (!d) { d = document.createElement('div'); d.id = 'rubGradeModal'; d.className = 'fixed inset-0 bg-zinc-950/50 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4'; document.body.appendChild(d); }
+        d.innerHTML = `
+          <div class="bg-white w-full sm:max-w-5xl rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[96vh]">
+            <div class="px-5 py-3 bg-zinc-900 text-white flex items-center gap-3">
+              <button onclick="rubGradeNav(-1)" ${idx <= 0 ? 'disabled' : ''} class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-30"><i class="fa-solid fa-chevron-left"></i></button>
+              <div class="flex-1 min-w-0 text-center">
+                <div class="font-black text-base truncate">${escapeHtml(st.name)}</div>
+                <div class="text-[11px] text-zinc-400 truncate">${escapeHtml(a.title)} · ${idx + 1} de ${list.length}</div>
+              </div>
+              <button onclick="rubGradeNav(1)" ${idx >= list.length - 1 ? 'disabled' : ''} class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-30"><i class="fa-solid fa-chevron-right"></i></button>
+              <button onclick="closeRubricGrade()" class="w-9 h-9 rounded-xl hover:bg-white/10 text-zinc-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-3 sm:p-4 overflow-y-auto space-y-3 bg-zinc-50">
+              ${rubricCrits(a).map(c => {
+                const k = keys.find(x => x.key === c.key);
+                return `<div class="bg-white border border-zinc-200 rounded-2xl p-2.5">
+                  <div class="flex items-center gap-2 mb-2 px-1">
+                    <span class="font-bold text-sm text-zinc-900">${escapeHtml(c.name)}</span>
+                    ${Number(c.w) > 1 ? `<span class="text-[10px] font-mono text-zinc-400">×${c.w}</span>` : ''}
+                    ${k ? `<span class="inline-block text-[10px] font-extrabold px-1.5 rounded text-zinc-900" style="background:${CE_POSTER_COLORS[k.ce] || '#e4e4e7'}">${k.short}</span>` : ''}
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-5 gap-1.5">${RUB_LEVELS.map(L => `
+                    <button onclick="rubGradeSet('${c.id}', '${L}')" class="text-left rounded-xl border p-2 transition min-h-[64px] ${sel[c.id] === L ? 'ring-2 ring-zinc-900 ' + (LEVEL_SOFT[L] || '') : 'bg-white border-zinc-200 hover:border-zinc-400'}">
+                      <div class="text-[11px] font-black ${sel[c.id] === L ? '' : 'text-zinc-500'}">${L}</div>
+                      <div class="text-[11px] leading-snug ${sel[c.id] === L ? 'text-zinc-900' : 'text-zinc-500'}">${escapeHtml((c.levels || {})[L] || '')}</div>
+                    </button>`).join('')}</div>
+                </div>`;
+              }).join('')}
+            </div>
+            <div class="flex items-center justify-between gap-2 px-5 py-3 border-t border-zinc-200 bg-white">
+              <div class="flex items-center gap-2">
+                <span class="text-xs text-zinc-500">Nota:</span>
+                <span class="font-mono font-black text-lg">${raw === undefined ? '—' : raw}</span><span class="text-xs text-zinc-400">${SCALE_LABEL(a)}</span>
+                ${lv ? `<span class="inline-flex px-1.5 py-0.5 rounded text-[10px] font-bold ring-1 ring-inset ${lv.badge}">${lv.label}</span>` : ''}
+              </div>
+              <div class="flex gap-2">
+                <button onclick="rubGradeClear()" class="text-xs font-semibold text-zinc-400 hover:text-rose-600 px-2">Esborrar</button>
+                <button onclick="${idx < list.length - 1 ? 'rubGradeNav(1)' : 'closeRubricGrade()'}" class="px-4 py-2 rounded-xl bg-zinc-900 text-white font-bold text-sm">${idx < list.length - 1 ? 'Següent <i class="fa-solid fa-arrow-right ml-1"></i>' : 'Fet'}</button>
+              </div>
+            </div>
+          </div>`;
+      }
+      function rgSave(mut) {
+        const group = getCurrentGroup();
+        const sda = (group.sdas || []).find(s => s.id === rg.sdaId);
+        const a = sda.activities.find(x => x.id === rg.actId);
+        if (!group.actRubric) group.actRubric = {};
+        if (!group.actRubric[sda.id]) group.actRubric[sda.id] = {};
+        if (!group.actRubric[sda.id][a.id]) group.actRubric[sda.id][a.id] = {};
+        const R = group.actRubric[sda.id][a.id];
+        const sel = R[rg.stId] = R[rg.stId] || {};
+        mut(sel);
+        if (!Object.keys(sel).length) delete R[rg.stId];
+        if (!group.actGrades) group.actGrades = {};
+        if (!group.actGrades[sda.id]) group.actGrades[sda.id] = {};
+        if (!group.actGrades[sda.id][a.id]) group.actGrades[sda.id][a.id] = {};
+        const raw = internalToActRaw(a, rubricInternal(a, R[rg.stId]));
+        if (raw === undefined) delete group.actGrades[sda.id][a.id][rg.stId]; else group.actGrades[sda.id][a.id][rg.stId] = raw;
+        recomputeSda(group, sda, [...activityKeys(a)]);
+        saveToStorage();
+        if (window.syncGroupEntityToCloud) window.syncGroupEntityToCloud(window.appData.activeGroupId);
+        paintRubricGrade();
+      }
+      window.rubGradeSet = function (cid, L) { rgSave(sel => { if (sel[cid] === L) delete sel[cid]; else sel[cid] = L; }); };
+      window.rubGradeClear = function () { rgSave(sel => { Object.keys(sel).forEach(k => delete sel[k]); }); };
+      window.rubGradeNav = function (dir) {
+        const list = rgStudents(); const i = list.findIndex(s => s.id === rg.stId);
+        const n = list[i + dir]; if (!n) return;
+        rg.stId = n.id; paintRubricGrade();
+        const m = document.querySelector('#rubGradeModal .overflow-y-auto'); if (m) m.scrollTop = 0;
+      };
+      window.closeRubricGrade = function () { const m = document.getElementById('rubGradeModal'); if (m) m.remove(); rg = null; renderSdaGrid(); };
       window.closeActModal = function () { const m = document.getElementById('actModal'); if (m) m.remove(); actEditing = null; };
 
       window.saveActivity = function () {
@@ -13885,14 +14246,19 @@
         if (!title) { document.getElementById('actTitle').focus(); return; }
         const links = [...document.querySelectorAll('#actModal [data-actkey]')].filter(c => c.checked)
           .map(c => ({ key: c.dataset.actkey, w: Number(document.querySelector(`#actModal [data-actw="${c.dataset.actkey}"]`).value) || 1 }));
-        if (!links.length && !confirm('Aquesta activitat no està vinculada a cap objectiu i no comptarà per a la nota. Desar igualment?')) return;
+        readRubDraft();
+        if (!links.length && !(rubDraft && rubDraft.criteria.some(c => c.key)) && !confirm('Aquesta activitat no està vinculada a cap objectiu i no comptarà per a la nota. Desar igualment?')) return;
         const scale = (document.querySelector('#actModal input[name="actScale"]:checked') || {}).value || 'lvl';
         if (!sda.activities) sda.activities = [];
         let a = actEditing.actId ? sda.activities.find(x => x.id === actEditing.actId) : null;
-        const oldKeys = a ? (a.links || []).map(l => l.key) : [];
+        const oldKeys = a ? [...activityKeys(a)] : [];
+        readRubDraft();
+        const rub = rubDraft && rubDraft.criteria.length ? { criteria: rubDraft.criteria.map(c => ({ ...c, name: c.name.trim() || 'Criteri' })) } : null;
         if (!a) { a = { id: 'act_' + Date.now().toString(36) }; sda.activities.push(a); }
         Object.assign(a, { title, type: document.getElementById('actType').value, date: document.getElementById('actDate').value, scale, max: scale === 'pts' ? Math.max(1, Number(document.getElementById('actMax').value) || 10) : undefined, links });
-        recomputeSda(group, sda, [...new Set([...oldKeys, ...links.map(l => l.key)])]);
+        if (rub) a.rubric = rub; else delete a.rubric;
+        recomputeRubricTotals(group, sda, a);
+        recomputeSda(group, sda, [...new Set([...oldKeys, ...activityKeys(a)])]);
         saveToStorage();
         if (window.syncGroupEntityToCloud) window.syncGroupEntityToCloud(window.appData.activeGroupId);
         closeActModal();
@@ -13905,9 +14271,10 @@
         const group = getCurrentGroup();
         const sda = (group.sdas || []).find(s => s.id === actEditing.sdaId); if (!sda) return;
         const a = sda.activities.find(x => x.id === actEditing.actId);
-        const keys = (a.links || []).map(l => l.key);
+        const keys = [...activityKeys(a)];
         sda.activities = sda.activities.filter(x => x.id !== actEditing.actId);
         if (group.actGrades && group.actGrades[sda.id]) delete group.actGrades[sda.id][a.id];
+        if (group.actRubric && group.actRubric[sda.id]) delete group.actRubric[sda.id][a.id];
         // Els objectius que ja no tenen activitats tornen a ser de nota directa (es conserva la darrera nota calculada)
         recomputeSda(group, sda, keys.filter(k => linkedKeys(sda).has(k)));
         saveToStorage();
