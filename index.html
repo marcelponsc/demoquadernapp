@@ -1488,6 +1488,7 @@
           </div>
           <p class="text-[11px] text-zinc-400">Aquesta part defineix com es qualifica la SdA a la graella i també surt a la fitxa impresa.</p>
           <div id="modalCeCardsContainer" class="space-y-3.5"></div>
+          <div id="sdaActsBox" class="mt-5 pt-4 border-t border-zinc-200"></div>
         </div>
 
         <!-- PESTANYA 4: SABERS I METODOLOGIA -->
@@ -8165,6 +8166,7 @@
       document.getElementById('sdaModal').classList.add('hidden');
       window.appState.sdaEditorEtapa = null;
       window.appState.sdaEditorSubject = null;
+      window.appState.sdaEditorActs = null;
     };
 
     function paintSdaEtapa() {
@@ -8442,6 +8444,7 @@
         if (!isEditing && window.appState.modalSharedFrom) targetSda.sharedFrom = window.appState.modalSharedFrom;
         if (gId === window.appData.activeGroupId) activeGroupSdaId = targetSda.id;
         savedCopies.push({ gId, sda: targetSda });
+        if (window.applyEditorActivities) window.applyEditorActivities(gId, targetSda);
       });
 
       savedCopies.forEach(c => { if (!centreChanged && window.syncGroupEntityToCloud) window.syncGroupEntityToCloud(c.gId); });
@@ -14546,6 +14549,182 @@
         if (window.syncGroupEntityToCloud) window.syncGroupEntityToCloud(window.appData.activeGroupId);
         closeActModal();
         renderSdaGrid();
+      };
+      // ================== ACTIVITATS DES DE L'EDITOR DE SdA ==================
+      const DEF_SCALE = { mat: 'pts', ang: 'pts' };
+      function editorKeys() {
+        const out = [];
+        CES().forEach(ce => {
+          const chk = document.getElementById(`check_${ce.id}`);
+          if (!chk || !chk.checked) return;
+          const items = [...document.querySelectorAll(`#oas_box_${ce.id} .modal-oa-item`)];
+          if (items.length) items.forEach((el, i) => { const lab = (el.querySelector('input') || {}).value || ''; out.push({ key: `${ce.id}_${el.getAttribute('data-id')}`, ce: ce.id, short: `${ce.id} OA${i + 1}`, label: lab.replace(/^OA\d+:\s*/, '') }); });
+          else out.push({ key: `${ce.id}_direct`, ce: ce.id, short: ce.id, label: 'Avaluació directa' });
+        });
+        return out;
+      }
+      window.initSdaEditorActs = function (sda) {
+        window.appState.sdaEditorActs = JSON.parse(JSON.stringify((sda && sda.activities) || []));
+        window.appState.sdaEditorActsRead = false;
+        renderSdaActs();
+        const cont = document.getElementById('modalCeCardsContainer');
+        if (cont && !cont.dataset.actsHook) {
+          cont.dataset.actsHook = '1';
+          let t = null;
+          const refresh = () => { clearTimeout(t); t = setTimeout(() => { if (window.appState.sdaEditorActs) { readSdaActs(); renderSdaActs(); } }, 250); };
+          cont.addEventListener('change', refresh);
+          cont.addEventListener('click', e => { if (e.target.closest('button')) refresh(); });
+        }
+      };
+      function readSdaActs() {
+        const box = document.getElementById('sdaActsBox'); const acts = window.appState.sdaEditorActs;
+        if (!box || !acts) return;
+        acts.forEach(a => {
+          const q = f => box.querySelector(`[data-ea="${a.id}"][data-f="${f}"]`);
+          if (q('title')) a.title = q('title').value;
+          if (q('type')) a.type = q('type').value;
+          if (q('date')) a.date = q('date').value;
+          if (q('scale')) a.scale = q('scale').value;
+          if (q('max')) a.max = a.scale === 'pts' ? Math.max(1, Number(q('max').value) || 10) : undefined;
+          if (q('delivery')) a.delivery = q('delivery').checked;
+        });
+      }
+      function renderSdaActs() {
+        const box = document.getElementById('sdaActsBox'); if (!box) return;
+        const acts = window.appState.sdaEditorActs || [];
+        const subj = curSubject();
+        const types = ACT_TYPES[subj] || ACT_TYPES.ef;
+        const keys = editorKeys();
+        const { mine, tpl } = bankList();
+        const rubSel = a => `<select data-ea="${a.id}" onchange="sdaActRubric('${a.id}', this.value)" class="border border-zinc-200 rounded-lg text-[11px] p-1.5 bg-white max-w-[180px]">
+            <option value="">Sense rúbrica</option>
+            ${a.rubric ? `<option value="keep" selected>Rúbrica (${rubricCrits(a).length} criteris)</option>` : ''}
+            ${mine.length ? `<optgroup label="Les meves">${mine.map(r => `<option value="m:${r.id}">${escapeHtml(r.name)}</option>`).join('')}</optgroup>` : ''}
+            <optgroup label="Plantilles">${tpl.map(r => `<option value="t:${r.id}">${escapeHtml(r.name)}</option>`).join('')}</optgroup></select>`;
+        box.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div><span class="font-bold text-zinc-800 text-[11px] uppercase tracking-wider"><i class="fa-solid fa-list-check mr-1 text-violet-500"></i>Activitats avaluables</span>
+              <p class="text-[11px] text-zinc-400">Redaccions, controls, exposicions… Vincula-les als objectius de dalt: la nota de cada objectiu sortirà de les seves activitats.</p></div>
+            <div class="flex gap-1.5">
+              <button type="button" onclick="sdaActSuggest()" class="btn-sec !text-xs" title="Crea una activitat per a cada fase de la seqüència i una per al producte final"><i class="fa-solid fa-wand-magic-sparkles"></i>Suggerir</button>
+              <button type="button" onclick="sdaActAdd()" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-white bg-zinc-900 hover:bg-zinc-800"><i class="fa-solid fa-plus text-[10px] mr-1"></i>Activitat</button>
+            </div>
+          </div>
+          ${acts.length ? '' : '<div class="border border-dashed border-zinc-300 rounded-2xl p-4 text-center text-xs text-zinc-400">Encara no n\'hi ha. Si no en poses, cada objectiu es qualifica directament a la graella.</div>'}
+          <div class="space-y-2">${acts.map(a => `
+            <div class="border border-zinc-200 rounded-2xl p-2.5 bg-white space-y-2">
+              <div class="flex items-center gap-1.5">
+                <select data-ea="${a.id}" data-f="type" class="border border-zinc-200 rounded-lg text-xs p-1.5 bg-white">${types.map(t => `<option ${a.type === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
+                <input data-ea="${a.id}" data-f="title" value="${escAttr(a.title || '')}" placeholder="Títol de l'activitat" class="flex-1 min-w-0 border border-zinc-200 rounded-lg px-2 py-1.5 text-xs font-semibold">
+                <button type="button" onclick="sdaActDel('${a.id}')" class="w-8 h-8 rounded-lg text-zinc-300 hover:text-rose-600 hover:bg-rose-50" title="Treure l'activitat"><i class="fa-regular fa-trash-can text-xs"></i></button>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <input data-ea="${a.id}" data-f="date" type="date" value="${a.date || ''}" class="border border-zinc-200 rounded-lg p-1.5 text-[11px]">
+                <select data-ea="${a.id}" data-f="scale" onchange="sdaActRefresh()" class="border border-zinc-200 rounded-lg p-1.5 bg-white text-[11px]">${[['lvl', 'NA–AE'], ['n10', 'Nota 0-10'], ['pts', 'Punts']].map(([v, l]) => `<option value="${v}" ${a.scale === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+                ${a.scale === 'pts' ? `<span>sobre <input data-ea="${a.id}" data-f="max" type="number" min="1" value="${a.max || 10}" class="w-14 border border-zinc-200 rounded-lg p-1.5 text-center text-[11px]"></span>` : ''}
+                <label class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border border-zinc-200 cursor-pointer"><input data-ea="${a.id}" data-f="delivery" type="checkbox" ${a.delivery ? 'checked' : ''} class="accent-zinc-900"><i class="fa-solid fa-inbox text-zinc-400"></i>Lliurament</label>
+                ${rubSel(a)}
+              </div>
+              <div class="flex flex-wrap gap-1">${keys.length ? keys.map(k => { const on = (a.links || []).some(l => l.key === k.key); return `
+                <button type="button" onclick="sdaActLink('${a.id}', '${k.key}')" title="${escAttr(k.label)}" class="text-[10px] font-extrabold px-1.5 py-1 rounded-md border transition ${on ? 'text-zinc-900 border-zinc-900' : 'text-zinc-400 border-zinc-200 bg-white'}" style="${on ? `background:${CE_POSTER_COLORS[k.ce] || '#e4e4e7'}` : ''}">${on ? '<i class="fa-solid fa-check mr-0.5"></i>' : ''}${k.short}</button>`; }).join('') : '<span class="text-[11px] text-amber-700">Activa alguna competència a dalt per poder-hi vincular l\'activitat.</span>'}</div>
+            </div>`).join('')}</div>`;
+      }
+      window.sdaActRefresh = function () { readSdaActs(); renderSdaActs(); };
+      window.sdaActAdd = function () {
+        readSdaActs();
+        const subj = curSubject();
+        const keys = editorKeys();
+        window.appState.sdaEditorActs.push({ id: 'act_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), title: '', type: (ACT_TYPES[subj] || ACT_TYPES.ef)[0], date: '', scale: DEF_SCALE[subj] || (curStage() === 'batx' ? 'n10' : 'lvl'), max: DEF_SCALE[subj] ? 10 : undefined, links: keys.length === 1 ? [{ key: keys[0].key, w: 1 }] : [] });
+        renderSdaActs();
+        const ins = document.querySelectorAll('#sdaActsBox [data-f="title"]'); if (ins.length) ins[ins.length - 1].focus();
+      };
+      window.sdaActDel = function (id) {
+        readSdaActs();
+        window.appState.sdaEditorActs = window.appState.sdaEditorActs.filter(a => a.id !== id);
+        renderSdaActs();
+      };
+      window.sdaActLink = function (id, key) {
+        readSdaActs();
+        const a = window.appState.sdaEditorActs.find(x => x.id === id); if (!a) return;
+        a.links = a.links || [];
+        if (a.links.some(l => l.key === key)) a.links = a.links.filter(l => l.key !== key); else a.links.push({ key, w: 1 });
+        renderSdaActs();
+      };
+      window.sdaActRubric = function (id, v) {
+        readSdaActs();
+        const a = window.appState.sdaEditorActs.find(x => x.id === id); if (!a) return;
+        if (v === 'keep') return;
+        if (!v) delete a.rubric;
+        else {
+          const [kind, rid2] = v.split(':');
+          const src = kind === 'm' ? (window.appData.rubricBank || []).find(r => r.id === rid2) : RUBRIC_TEMPLATES.find(r => r.id === rid2);
+          if (src) { a.rubric = fromTemplate(src); if (!a.title) a.title = src.name; }
+        }
+        renderSdaActs();
+      };
+      window.sdaActSuggest = function () {
+        readSdaActs();
+        const plan = collectPlanFromEditor() || {};
+        const keys = editorKeys();
+        if (!keys.length) { alert('Primer activa les competències i escriu els objectius de la SdA.'); return; }
+        const subj = curSubject();
+        const types = ACT_TYPES[subj] || ACT_TYPES.ef;
+        const fases = (plan.activitats || []).filter(x => x && x.titol && x.fase !== 'inici');
+        const existing = new Set(window.appState.sdaEditorActs.map(a => (a.title || '').toLowerCase()));
+        const scale = DEF_SCALE[subj] || (curStage() === 'batx' ? 'n10' : 'lvl');
+        let n = 0;
+        fases.forEach((x, i) => {
+          if (existing.has(x.titol.toLowerCase())) return;
+          window.appState.sdaEditorActs.push({ id: 'act_' + Date.now().toString(36) + i, title: x.titol, type: types[i % Math.min(2, types.length)], date: '', scale, max: DEF_SCALE[subj] ? 10 : undefined, links: [{ key: keys[i % keys.length].key, w: 1 }] });
+          n++;
+        });
+        const pt = (plan.producteTitol || '').trim() || 'Producte final';
+        if (!existing.has(pt.toLowerCase())) {
+          const t = RUBRIC_TEMPLATES.find(r => r.id === 'tpl_producte');
+          const a = { id: 'act_' + Date.now().toString(36) + 'p', title: pt, type: 'Producte final', date: '', scale, max: DEF_SCALE[subj] ? 10 : undefined, delivery: true, links: keys.map(k => ({ key: k.key, w: 2 })) };
+          if (t) a.rubric = fromTemplate(t);
+          window.appState.sdaEditorActs.push(a); n++;
+        }
+        renderSdaActs();
+        toastAct(n ? `${n} activitats suggerides: revisa-les i ajusta els objectius` : 'Ja hi ha totes les activitats de la seqüència');
+      };
+      ['openSdaModal', 'openSdaModalWithData'].forEach(fn => {
+        const orig = window[fn]; if (typeof orig !== 'function') return;
+        window[fn] = function () {
+          const r = orig.apply(this, arguments);
+          try {
+            if (document.getElementById('sdaModal') && document.getElementById('sdaModal').classList.contains('hidden')) return r;
+            initSdaEditorActs(fn === 'openSdaModalWithData' ? arguments[0] : window.appState.modalSourceSda);
+          } catch (e) { console.warn(e); }
+          return r;
+        };
+      });
+      // En desar la SdA: aplica les activitats a cada còpia (cada classe conserva les seves notes)
+      window.applyEditorActivities = function (gId, sda) {
+        const defs = window.appState.sdaEditorActs;
+        if (!defs) return;
+        if (!window.appState.sdaEditorActsRead) { readSdaActs(); window.appState.sdaEditorActsRead = true; }
+        const grp = window.appData.groups[gId]; if (!grp) return;
+        const valid = new Set(sdaKeys(sda).map(k => k.key));
+        const old = sda.activities || [];
+        sda.activities = defs.filter(d => (d.title || '').trim()).map(d => {
+          const prev = old.find(o => o.id === d.id) || {};
+          const a = { ...prev, ...JSON.parse(JSON.stringify(d)) };
+          a.title = a.title.trim();
+          a.links = (a.links || []).filter(l => valid.has(l.key));
+          if (!d.rubric) delete a.rubric;
+          if (a.scale !== 'pts') delete a.max;
+          if (!a.delivery) { delete a.delivery; delete a.missing; delete a.versions; delete a.verMode; }
+          rubricCrits(a).forEach(c => { if (c.key && !valid.has(c.key)) c.key = ''; });
+          return a;
+        });
+        const keep = new Set(sda.activities.map(a => a.id));
+        ['actGrades', 'actRubric', 'actStatus', 'actVersions', 'actComments'].forEach(k => {
+          const m = grp[k] && grp[k][sda.id]; if (!m) return;
+          Object.keys(m).forEach(id => { if (!keep.has(id)) delete m[id]; });
+        });
+        sda.activities.forEach(a => recomputeRubricTotals(grp, sda, a));
+        recomputeSda(grp, sda);
       };
     })();
   </script>
