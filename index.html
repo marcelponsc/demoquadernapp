@@ -2793,6 +2793,19 @@
         moments: ['Avaluació inicial', 'Avaluació formativa', 'Autoavaluació', 'Coavaluació']
       };
 
+
+      // Rúbrica de 5 nivells per a cada objectiu d'aprenentatge
+      const rubricFor = (lab, subj) => {
+        const ef = subj === 'ef';
+        const work = ef ? 'a les activitats i a la pràctica' : 'a les tasques i al producte';
+        return {
+          NA: `${lab}: no mostra evidències suficients ${work}. Necessita ajuda constant i deixa les tasques sense acabar.`,
+          EPA: `${lab}: ho intenta, però de manera irregular i amb errors importants. Només avança amb molt de suport del docent o dels companys.`,
+          AS: `${lab}: ho fa de manera bàsica i correcta en situacions conegudes. Necessita alguna ajuda puntual i les indicacions del docent.`,
+          AN: `${lab}: ho fa amb autonomia, precisió i bona qualitat. Sap explicar què ha fet i per què, i corregeix els errors.`,
+          AE: `${lab}: ho fa amb autonomia i excel·lència, ho aplica a situacions noves de manera creativa i ajuda els companys a millorar.`
+        };
+      };
       // ---------- Classes de la demo ----------
       const SLOTS = [['08:00', '09:00'], ['09:00', '10:00'], ['10:00', '11:00'], ['11:30', '12:30'], ['12:30', '13:30'], ['13:30', '14:30']];
       const CLASSES = [
@@ -2831,7 +2844,7 @@
           const [from, to] = W[tp.w];
           const competences = {};
           tp.ces.forEach(([ce, w, crit, oas], k) => {
-            competences[ce] = { active: true, weight: w, curricularCriteria: crit, oas: oas.map(([lab, ow], j) => ({ id: `o${k}_${j}`, label: `OA${j + 1}: ${lab}`, weight: ow })) };
+            competences[ce] = { active: true, weight: w, curricularCriteria: crit, oas: oas.map(([lab, ow], j) => ({ id: `o${k}_${j}`, label: `OA${j + 1}: ${lab}`, weight: ow, rubric: rubricFor(lab, C.subject) })) };
           });
           const total = tp.act.reduce((a, x) => a + x[2], 0);
           const sesDesades = [];
@@ -2930,7 +2943,7 @@
         ntDemo3: { text: 'Sortida de camp de 3r ESO B al riu (cal autorització signada)', date: iso(addDays(today, 6)), until: '', level: 'normal', createdAt: Date.now() }
       };
       return {
-        demo: true, demoVersion: 2, onboarded: true,
+        demo: true, demoVersion: 3, onboarded: true,
         activeGroupId: firstKey,
         criteriaCatalog: JSON.parse(JSON.stringify(DEFAULT_CURRICULAR_CRITERIA_CATALOG)),
         settings: { centre: 'Institut de Demostració', termEnds: { 1: '12-22', 2: '03-27' } },
@@ -2945,7 +2958,7 @@
     (function () {
       const d = window.appData || {};
       const age = d.builtOn ? (Date.now() - d.builtOn) / 864e5 : 99;
-      if (!d.demo || d.demoVersion !== 2 || age > 3) {
+      if (!d.demo || d.demoVersion !== 3 || age > 3) {
         window.appData = JSON.parse(JSON.stringify(ORIGINAL_DEMO_DATA));
         window.appData.builtOn = Date.now();
         try { saveToStorage(); } catch (e) {}
@@ -4181,7 +4194,7 @@
                   <div class="text-xs font-bold text-zinc-900 truncate">${escapeHtml(st.name)}</div>
                   ${r.absPer ? (() => { const T = PERIOD_TYPES[periodType(r.absPer)]; return `<button onclick="openStudentFitxa(${st.id})" title="${escapeHtml((r.absPer.reason ? r.absPer.reason + ' · ' : '') + injuryPeriodText(r.absPer))}" class="mt-0.5 inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-md ${r.aAuto ? T.chip : 'bg-zinc-100 text-zinc-500 line-through'}"><i class="fa-solid ${T.icon}"></i>${T.badge}${r.absPer.reason ? ': ' + escapeHtml(r.absPer.reason.length > 22 ? r.absPer.reason.slice(0, 22) + '…' : r.absPer.reason) : ''}</button>`; })() : ''}
                   ${r.inj ? `<button onclick="openStudentFitxa(${st.id})" title="${escapeHtml((r.inj.reason ? r.inj.reason + ' · ' : '') + injuryPeriodText(r.inj))}" class="mt-0.5 inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-md ${r.injOff ? 'bg-zinc-100 text-zinc-500 line-through' : 'bg-sky-100 text-sky-700'}"><i class="fa-solid fa-user-injured"></i>Lesionat${r.inj.reason ? ': ' + escapeHtml(r.inj.reason.length > 22 ? r.inj.reason.slice(0, 22) + '…' : r.inj.reason) : ''}</button>` : ''}
-                  <div class="text-[10px] text-zinc-400 flex items-center gap-1.5">Pràctica T${session.trim}: ${practicePctBadge(stats.pct, minP)}${stats.pos || stats.neg ? `<span class="font-mono">+${stats.pos} / −${stats.neg}</span>` : ''}</div>
+                  <div class="text-[10px] text-zinc-400 flex items-center gap-1.5">Pràctica T${session.trim}: ${practicePctBadge(stats.pct, minP)}</div>
                 </div>
               </div>
 
@@ -4195,12 +4208,6 @@
                   ${Object.keys(PRACTICE_CODES).map(code => `
                     <button onclick="diariTogglePractice(${st.id}, '${code}')" title="${PRACTICE_CODES[code].label}" class="h-9 px-2 rounded-xl border text-[10px] font-bold transition inline-flex items-center gap-1 ${(code === 'SR' ? r.sr : r.p === code) ? PRACTICE_CODES[code].on : 'bg-white text-zinc-400 border-zinc-200 hover:border-zinc-400'}"><i class="fa-solid ${PRACTICE_CODES[code].icon} hidden sm:inline"></i><span>${PRACTICE_CODES[code].short}</span></button>
                   `).join('')}
-                </div>
-                ${getAttitudeRule().enabled && getAttitudeRule().mode === 'tres' ? `<div class="flex items-center gap-1 ${absent ? 'opacity-30 pointer-events-none' : ''}">${att3Buttons(st.id, r.act, true)}</div>` : ''}
-                <div class="flex items-center gap-1 ${getAttitudeRule().mode === 'tres' ? 'hidden' : ''}">
-                  <button onclick="diariAttitude(${st.id}, 'neg', 1)" oncontextmenu="event.preventDefault(); diariAttitude(${st.id}, 'neg', -1)" title="Actitud negativa (clic dret o mantenir per restar)" class="h-9 min-w-[38px] px-2 rounded-xl border text-xs font-black transition ${r.neg ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-zinc-400 border-zinc-200 hover:border-zinc-400'}">−${r.neg > 1 ? r.neg : ''}</button>
-                  <button onclick="diariAttitude(${st.id}, 'pos', 1)" oncontextmenu="event.preventDefault(); diariAttitude(${st.id}, 'pos', -1)" title="Actitud positiva (clic dret per restar)" class="h-9 min-w-[38px] px-2 rounded-xl border text-xs font-black transition ${r.pos ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-zinc-400 border-zinc-200 hover:border-zinc-400'}">+${r.pos > 1 ? r.pos : ''}</button>
-                  ${r.pos || r.neg ? `<button onclick="updateRecordReset(${st.id})" title="Esborrar actitud d'avui" class="h-9 px-1.5 text-zinc-300 hover:text-zinc-600"><i class="fa-solid fa-rotate-left text-[10px]"></i></button>` : ''}
                 </div>
                 <button onclick="diariToggleObs(${st.id})" title="Observació" class="relative h-9 w-9 rounded-xl border transition ${obsOpen ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white text-zinc-400 border-zinc-200 hover:border-zinc-400'}">
                   <i class="fa-regular fa-comment-dots text-xs"></i>
